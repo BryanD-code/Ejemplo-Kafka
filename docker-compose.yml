@@ -1,27 +1,21 @@
 services:
   kafka:
-    image: confluentinc/cp-kafka:7.6.0  # Versión estable con KRaft
+    image: confluentinc/cp-kafka:7.6.0
     container_name: kafka
     networks:
       - broker-kafka
     ports:
       - "9092:9092"
     environment:
-      # --- Configuración KRaft (Obligatoria) ---
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: 'broker,controller'
       KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
       KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
-      # Genera un ID único para el cluster
       CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
-
-      # --- Listeners (Interno para Kafdrop, Externo para ti) ---
       KAFKA_LISTENERS: 'PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092'
       KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092'
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
       KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
-
-      # --- Otros ajustes ---
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
@@ -38,6 +32,28 @@ services:
     environment:
       KAFKA_BROKERCONNECT: "kafka:29092"
       JVM_OPTS: "-Xms32M -Xmx64M"
+      
+  str-producer:
+    image: bryanfx/producer:1.0.0
+    networks:
+      - broker-kafka
+    depends_on:
+      - kafka  # <--- Corregido: espacio añadido después del guion
+    ports:
+      - "8080:8080"
+    environment:
+      KAFKA_HOST: kafka:29092
+    
+  str-consumer:
+    image: bryanfx/consumer:1.0.0
+    networks:
+      - broker-kafka
+    depends_on:
+      - kafka  # <--- Corregido: espacio añadido después del guion
+    ports:
+      - "8100:8100"
+    environment:
+      KAFKA_HOST: kafka:29092
 
 networks:
   broker-kafka:
